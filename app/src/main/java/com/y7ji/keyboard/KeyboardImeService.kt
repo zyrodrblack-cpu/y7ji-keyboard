@@ -96,12 +96,12 @@ class KeyboardImeService : InputMethodService() {
     }
 
     private fun renderLetters(container: LinearLayout) {
-        rowsForLanguage().forEach { characters ->
+        rowsForLanguage().forEach { keyRow ->
             val keyboardRow = row(container)
             if (languages[languageIndex] == "العربية" || languages[languageIndex] == "فارسی") {
                 keyboardRow.layoutDirection = View.LAYOUT_DIRECTION_RTL
             }
-            characters.forEach { character ->
+            keyRow.split(" ").forEach { character ->
                 val shown = if (shifted && supportsCase()) uppercase(character) else character
                 addKey(keyboardRow, shown) { onCharacter(character) }
             }
@@ -215,29 +215,29 @@ class KeyboardImeService : InputMethodService() {
         val clip = clipboard.primaryClip
         val hasPlainText = clipboard.primaryClipDescription
             ?.hasMimeType(ClipDescription.MIMETYPE_TEXT_PLAIN) == true
-        val text = if (hasPlainText && clip != null && clip.itemCount > 0) {
-            clip.getItemAt(0).coerceToText(this)?.toString()
+        val clipboardText = if (hasPlainText && clip != null && clip.itemCount > 0) {
+            clip.getItemAt(0).coerceToText(this)?.toString().orEmpty()
         } else {
-            null
+            ""
         }
 
-        if (text.isNullOrBlank()) {
-            root?.addView(TextView(this).apply {
-                text = "لا يوجد نص في الحافظة."
+        if (clipboardText.isBlank()) {
+            container.addView(TextView(this).apply {
+                this.text = "لا يوجد نص في الحافظة."
                 gravity = Gravity.CENTER
                 setTextColor(KeyboardPrefs.theme(this@KeyboardImeService).text)
                 setPadding(0, dp(18), 0, dp(18))
             })
         } else {
-            root?.addView(TextView(this).apply {
-                text = "اضغط على النص لإدراجه. لا تحفظ اللوحة محتوى الحافظة."
+            container.addView(TextView(this).apply {
+                this.text = "اضغط على النص لإدراجه. لا تحفظ اللوحة محتوى الحافظة."
                 gravity = Gravity.CENTER
                 setTextColor(KeyboardPrefs.theme(this@KeyboardImeService).text)
                 setPadding(dp(4), dp(8), dp(4), dp(8))
             })
-            val preview = text.take(55) + if (text.length > 55) "…" else ""
+            val preview = clipboardText.take(55) + if (clipboardText.length > 55) "…" else ""
             val clipboardRow = row(container)
-            addTool(clipboardRow, preview) { commitText(text) }
+            addTool(clipboardRow, preview) { commitText(clipboardText) }
         }
 
         val controls = row(container)
