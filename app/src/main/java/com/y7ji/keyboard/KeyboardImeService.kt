@@ -500,10 +500,10 @@ class KeyboardImeService : InputMethodService() {
             intArrayOf(top, theme.key, mix(theme.key, Color.BLACK, 0.12f)),
         ).apply {
             cornerRadius = dp(13).toFloat()
-            setStroke(dp(1), theme.accent and 0x22FFFFFF)
+            setStroke(dp(1), theme.accent and 0x22FFFFFF.toInt())
         }
         return RippleDrawable(
-            ColorStateList.valueOf(theme.accent and 0x66FFFFFF),
+            ColorStateList.valueOf(theme.accent and 0x66FFFFFF.toInt()),
             base,
             null,
         )
@@ -524,10 +524,14 @@ class KeyboardImeService : InputMethodService() {
             intArrayOf(mix(baseColor, Color.WHITE, 0.09f), baseColor),
         ).apply {
             cornerRadius = dp(15).toFloat()
-            setStroke(dp(1), if (selected) theme.accent and 0xAAFFFFFF else theme.accent and 0x33FFFFFF)
+            setStroke(
+                dp(1),
+                if (selected) theme.accent and 0xAAFFFFFF.toInt()
+                else theme.accent and 0x33FFFFFF.toInt(),
+            )
         }
         return RippleDrawable(
-            ColorStateList.valueOf(theme.accent and 0x77FFFFFF),
+            ColorStateList.valueOf(theme.accent and 0x77FFFFFF.toInt()),
             base,
             null,
         )

@@ -151,7 +151,7 @@ class MainActivity : Activity() {
             setTextColor(theme.text)
             setPadding(dp(16), dp(6), dp(16), dp(6))
             background = RippleDrawable(
-                ColorStateList.valueOf(theme.accent and 0x66FFFFFF),
+                ColorStateList.valueOf(theme.accent and 0x66FFFFFF.toInt()),
                 GradientDrawable(
                     GradientDrawable.Orientation.TL_BR,
                     intArrayOf(
@@ -160,7 +160,7 @@ class MainActivity : Activity() {
                     ),
                 ).apply {
                     cornerRadius = dp(18).toFloat()
-                    setStroke(dp(1), theme.accent and 0x66FFFFFF)
+                    setStroke(dp(1), theme.accent and 0x66FFFFFF.toInt())
                 },
                 null,
             )

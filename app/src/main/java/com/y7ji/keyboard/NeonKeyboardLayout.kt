@@ -48,7 +48,7 @@ class NeonKeyboardLayout @JvmOverloads constructor(
             glowX,
             glowY,
             width * 0.8f,
-            intArrayOf(theme.accent and 0x55FFFFFF, 0x00101020),
+            intArrayOf(theme.accent and 0x55FFFFFF.toInt(), 0x00101020),
             null,
             Shader.TileMode.CLAMP,
         )
