@@ -3,11 +3,16 @@ package com.y7ji.keyboard
 import android.app.Activity
 import android.content.Context
 import android.content.Intent
+import android.content.res.ColorStateList
+import android.graphics.Color
+import android.graphics.Typeface
+import android.graphics.drawable.GradientDrawable
+import android.graphics.drawable.RippleDrawable
 import android.os.Bundle
 import android.provider.Settings
 import android.view.Gravity
+import android.view.animation.OvershootInterpolator
 import android.view.inputmethod.InputMethodManager
-import android.widget.Button
 import android.widget.EditText
 import android.widget.LinearLayout
 import android.widget.ScrollView
@@ -51,17 +56,17 @@ class MainActivity : Activity() {
             setPadding(0, dp(12), 0, dp(18))
         }, matchWidth())
 
-        page.addView(actionButton("١. تفعيل لوحة المفاتيح", theme.accent) {
+        page.addView(actionButton("١  تفعيل لوحة المفاتيح", theme) {
             startActivity(Intent(Settings.ACTION_INPUT_METHOD_SETTINGS))
         }, matchWidth())
 
-        page.addView(actionButton("٢. اختيار Y7JI KEYBOARD", theme.accent) {
+        page.addView(actionButton("٢  اختيار Y7JI KEYBOARD", theme) {
             (getSystemService(Context.INPUT_METHOD_SERVICE) as InputMethodManager)
                 .showInputMethodPicker()
         }, matchWidth())
 
         page.addView(sectionTitle("المظهر"), matchWidth())
-        page.addView(actionButton("تغيير اللون: ${theme.label}", theme.accent) {
+        page.addView(actionButton("✦  تغيير اللون: ${theme.label}", theme) {
             KeyboardPrefs.cycleTheme(this)
             render()
         }, matchWidth())
@@ -87,7 +92,7 @@ class MainActivity : Activity() {
             setSingleLine(false)
         }
         page.addView(phraseInput, matchWidth())
-        page.addView(actionButton("إضافة العبارة", theme.accent) {
+        page.addView(actionButton("＋  إضافة العبارة", theme) {
             val phrase = phraseInput.text.toString().trim()
             if (phrase.isNotEmpty()) {
                 KeyboardPrefs.addFavorite(this, phrase)
@@ -105,7 +110,7 @@ class MainActivity : Activity() {
                 textSize = 15f
                 setTextColor(theme.text)
             }, LinearLayout.LayoutParams(0, dp(48), 1f))
-            row.addView(actionButton("حذف", theme.accent) {
+            row.addView(actionButton("حذف", theme) {
                 KeyboardPrefs.removeFavorite(this, phrase)
                 render()
             })
@@ -137,12 +142,51 @@ class MainActivity : Activity() {
         setPadding(0, 22, 0, 8)
     }
 
-    private fun actionButton(title: String, color: Int, onClick: () -> Unit) =
-        Button(this).apply {
+    private fun actionButton(title: String, theme: KeyboardPrefs.Theme, onClick: () -> Unit) =
+        TextView(this).apply {
             text = title
-            setTextColor(color)
-            setOnClickListener { onClick() }
+            textSize = 15f
+            typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
+            gravity = Gravity.CENTER
+            setTextColor(theme.text)
+            setPadding(dp(16), dp(6), dp(16), dp(6))
+            background = RippleDrawable(
+                ColorStateList.valueOf(theme.accent and 0x66FFFFFF),
+                GradientDrawable(
+                    GradientDrawable.Orientation.TL_BR,
+                    intArrayOf(
+                        mix(theme.key, theme.accent, 0.30f),
+                        mix(theme.key, theme.accent, 0.14f),
+                    ),
+                ).apply {
+                    cornerRadius = dp(18).toFloat()
+                    setStroke(dp(1), theme.accent and 0x66FFFFFF)
+                },
+                null,
+            )
+            elevation = dp(3).toFloat()
+            setOnClickListener {
+                animate().cancel()
+                scaleX = 0.96f
+                scaleY = 0.96f
+                animate().scaleX(1f).scaleY(1f).setDuration(240)
+                    .setInterpolator(OvershootInterpolator(2.4f)).start()
+                onClick()
+            }
         }
+
+    private fun mix(first: Int, second: Int, amount: Float): Int {
+        val ratio = amount.coerceIn(0f, 1f)
+        fun channel(shift: Int): Int {
+            val a = first shr shift and 0xFF
+            val b = second shr shift and 0xFF
+            return (a + (b - a) * ratio).toInt().coerceIn(0, 255)
+        }
+        return Color.argb(channel(24), channel(16), channel(8), channel(0))
+    }
+
+    private fun dp(value: Int): Int =
+        (value * resources.displayMetrics.density).toInt()
 
     private fun matchWidth() =
         LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT)

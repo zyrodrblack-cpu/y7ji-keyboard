@@ -3,16 +3,22 @@ package com.y7ji.keyboard
 import android.content.ClipDescription
 import android.content.Context
 import android.content.ClipboardManager
+import android.content.res.ColorStateList
 import android.inputmethodservice.InputMethodService
 import android.os.Vibrator
 import android.text.InputType
+import android.graphics.Color
+import android.graphics.Typeface
+import android.graphics.drawable.GradientDrawable
+import android.graphics.drawable.RippleDrawable
 import android.view.Gravity
 import android.view.KeyEvent
+import android.view.MotionEvent
 import android.view.View
 import android.view.inputmethod.EditorInfo
-import android.widget.Button
 import android.widget.LinearLayout
 import android.widget.TextView
+import android.view.animation.OvershootInterpolator
 import java.util.Locale
 
 class KeyboardImeService : InputMethodService() {
@@ -23,7 +29,7 @@ class KeyboardImeService : InputMethodService() {
     private var languageIndex = 0
     private var panel = Panel.LETTERS
     private var shifted = false
-    private var root: LinearLayout? = null
+    private var root: NeonKeyboardLayout? = null
 
     private enum class Panel { LETTERS, DECORATIONS, SYMBOLS, FAVORITES, CLIPBOARD }
 
@@ -44,9 +50,9 @@ class KeyboardImeService : InputMethodService() {
     }
 
     private fun buildKeyboard(): View {
-        root = LinearLayout(this).apply {
+        root = NeonKeyboardLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setPadding(dp(4), dp(5), dp(4), dp(6))
+            setPadding(dp(8), dp(8), dp(8), dp(10))
         }
         render()
         return root!!
@@ -56,19 +62,18 @@ class KeyboardImeService : InputMethodService() {
         val container = root ?: return
         val theme = KeyboardPrefs.theme(this)
         container.removeAllViews()
-        container.setBackgroundColor(theme.background)
 
         val toolbar = row(container)
-        addTool(toolbar, "🌐 ${languages[languageIndex]}") {
+        addTool(toolbar, "🌐 ${languages[languageIndex]}", strong = true) {
             languageIndex = (languageIndex + 1) % languages.size
             getSharedPreferences("y7ji_keyboard_settings", MODE_PRIVATE)
                 .edit().putInt("language_index", languageIndex).apply()
             shifted = false
             render()
         }
-        addTool(toolbar, "⌨") { panel = Panel.LETTERS; render() }
-        addTool(toolbar, "✨") { panel = Panel.DECORATIONS; render() }
-        addTool(toolbar, "☺") { panel = Panel.SYMBOLS; render() }
+        addTool(toolbar, "⌨", selected = panel == Panel.LETTERS) { panel = Panel.LETTERS; render() }
+        addTool(toolbar, "✨", selected = panel == Panel.DECORATIONS) { panel = Panel.DECORATIONS; render() }
+        addTool(toolbar, "☺", selected = panel == Panel.SYMBOLS) { panel = Panel.SYMBOLS; render() }
         if (isPasswordField()) {
             addTool(toolbar, "🔒") {
                 android.widget.Toast.makeText(
@@ -78,13 +83,31 @@ class KeyboardImeService : InputMethodService() {
                 ).show()
             }
         } else {
-            addTool(toolbar, "★") { panel = Panel.FAVORITES; render() }
-            addTool(toolbar, "📋") { panel = Panel.CLIPBOARD; render() }
+            addTool(toolbar, "★", selected = panel == Panel.FAVORITES) { panel = Panel.FAVORITES; render() }
+            addTool(toolbar, "▣", selected = panel == Panel.CLIPBOARD) { panel = Panel.CLIPBOARD; render() }
         }
         addTool(toolbar, "◐") {
             KeyboardPrefs.cycleTheme(this)
             render()
         }
+
+        container.addView(TextView(this).apply {
+            text = when (panel) {
+                Panel.LETTERS -> "Y7JI  ·  اكتب بطريقتك"
+                Panel.DECORATIONS -> "لمسة واحدة تغيّر شكل النص  ✦"
+                Panel.SYMBOLS -> "رموزك وإيموجياتك المفضلة"
+                Panel.FAVORITES -> "عباراتك المحفوظة على جهازك"
+                Panel.CLIPBOARD -> "إدراج آمن من الحافظة عند الطلب"
+            }
+            textSize = 12f
+            typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
+            setTextColor(theme.accent)
+            gravity = Gravity.CENTER_VERTICAL
+            setPadding(dp(8), dp(2), dp(8), 0)
+        }, LinearLayout.LayoutParams(
+            LinearLayout.LayoutParams.MATCH_PARENT,
+            dp(28),
+        ))
 
         when (panel) {
             Panel.LETTERS -> renderLetters(container)
@@ -92,6 +115,19 @@ class KeyboardImeService : InputMethodService() {
             Panel.SYMBOLS -> renderSymbols(container)
             Panel.FAVORITES -> renderFavorites(container)
             Panel.CLIPBOARD -> renderClipboard(container)
+        }
+
+        for (index in 1 until container.childCount) {
+            val child = container.getChildAt(index)
+            child.alpha = 0f
+            child.translationY = dp(7).toFloat()
+            child.animate()
+                .alpha(1f)
+                .translationY(0f)
+                .setDuration(180)
+                .setStartDelay((index.coerceAtMost(5) * 18L))
+                .setInterpolator(OvershootInterpolator(0.7f))
+                .start()
         }
     }
 
@@ -157,9 +193,8 @@ class KeyboardImeService : InputMethodService() {
             .forEach { symbol -> addKey(punctuation, symbol) { commitText(symbol) } }
 
         listOf(
-            listOf("😀", "😂", "🥰", "😍", "😊", "😎", "😭", "🔥"),
-            listOf("✨", "🌸", "🌙", "⭐", "💜", "🖤", "🤍", "💫"),
-            listOf("♡", "♥", "♪", "✓", "→", "★", "∞", "☾"),
+            listOf("😀", "😂", "🥰", "😍", "😊", "😎", "😭", "🔥", "✨", "🌸"),
+            listOf("🌙", "⭐", "💜", "🖤", "🤍", "💫", "♡", "♥", "♪", "✓"),
             listOf("حروف", "مسافة", "⌫", actionLabel()),
         ).forEachIndexed { index, symbols ->
             val symbolRow = row(container)
@@ -171,7 +206,7 @@ class KeyboardImeService : InputMethodService() {
                     }
                     symbol == "مسافة" -> addTool(symbolRow, symbol) { onSpace() }
                     symbol == "⌫" -> addTool(symbolRow, symbol) { onDelete() }
-                    index == 3 && symbol == actionLabel() -> addTool(symbolRow, symbol) { onAction() }
+                    index == 2 && symbol == actionLabel() -> addTool(symbolRow, symbol) { onAction() }
                     else -> addKey(symbolRow, symbol) { commitText(symbol) }
                 }
             }
@@ -376,49 +411,153 @@ class KeyboardImeService : InputMethodService() {
                 this,
                 LinearLayout.LayoutParams(
                     LinearLayout.LayoutParams.MATCH_PARENT,
-                    dp(48),
+                    dp(47),
                 ),
             )
         }
 
     private fun addKey(row: LinearLayout, label: String, onClick: () -> Unit) {
         val theme = KeyboardPrefs.theme(this)
-        val button = Button(this).apply {
+        val button = TextView(this).apply {
             text = label
-            textSize = if (label.length > 1) 15f else 20f
+            textSize = when {
+                label.length > 2 -> 14f
+                label.codePointCount(0, label.length) > 1 -> 18f
+                else -> 21f
+            }
             setTextColor(theme.text)
-            setBackgroundColor(theme.key)
+            typeface = Typeface.create(
+                if (label.length == 1) "sans-serif-medium" else "sans-serif",
+                Typeface.NORMAL,
+            )
+            gravity = Gravity.CENTER
             contentDescription = label
-            setOnClickListener { onClick() }
-            setPadding(dp(2), 0, dp(2), 0)
-            minWidth = 0
-            minimumWidth = 0
-            minHeight = 0
-            minimumHeight = 0
+            setPadding(dp(1), 0, dp(1), 0)
+            background = keyBackground(theme, label.length > 2)
+            elevation = dp(2).toFloat()
+            setOnClickListener {
+                animatePress()
+                onClick()
+            }
+            setOnTouchListener { view, event ->
+                when (event.actionMasked) {
+                    MotionEvent.ACTION_DOWN -> view.animate().scaleX(0.93f).scaleY(0.91f)
+                        .setDuration(80).start()
+                    MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> view.animate()
+                        .scaleX(1f).scaleY(1f).setDuration(180)
+                        .setInterpolator(OvershootInterpolator(2.2f)).start()
+                }
+                false
+            }
         }
         row.addView(button, LinearLayout.LayoutParams(0, dp(42), 1f).apply {
-            setMargins(dp(2), dp(2), dp(2), dp(2))
+            setMargins(dp(3), dp(2), dp(3), dp(3))
         })
     }
 
-    private fun addTool(row: LinearLayout, label: String, onClick: () -> Unit) {
+    private fun addTool(
+        row: LinearLayout,
+        label: String,
+        selected: Boolean = false,
+        strong: Boolean = false,
+        onClick: () -> Unit,
+    ) {
         val theme = KeyboardPrefs.theme(this)
-        val button = Button(this).apply {
+        val button = TextView(this).apply {
             text = label
-            textSize = 13f
-            setTextColor(theme.accent)
-            setBackgroundColor(theme.key)
+            textSize = if (strong) 12f else 14f
+            typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
+            setTextColor(if (selected || strong) theme.accent else theme.text)
+            gravity = Gravity.CENTER
             contentDescription = label
-            setOnClickListener { onClick() }
-            setPadding(dp(2), 0, dp(2), 0)
-            minWidth = 0
-            minimumWidth = 0
-            minHeight = 0
-            minimumHeight = 0
+            setPadding(dp(3), 0, dp(3), 0)
+            background = toolBackground(theme, selected, strong)
+            elevation = if (selected) dp(3).toFloat() else dp(1).toFloat()
+            setOnClickListener {
+                animatePress()
+                onClick()
+            }
+            setOnTouchListener { view, event ->
+                when (event.actionMasked) {
+                    MotionEvent.ACTION_DOWN -> view.animate().scaleX(0.94f).scaleY(0.92f)
+                        .setDuration(80).start()
+                    MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> view.animate()
+                        .scaleX(1f).scaleY(1f).setDuration(190)
+                        .setInterpolator(OvershootInterpolator(2.2f)).start()
+                }
+                false
+            }
         }
         row.addView(button, LinearLayout.LayoutParams(0, dp(42), 1f).apply {
-            setMargins(dp(2), dp(2), dp(2), dp(2))
+            setMargins(dp(3), dp(2), dp(3), dp(3))
         })
+    }
+
+    private fun keyBackground(theme: KeyboardPrefs.Theme, utility: Boolean): RippleDrawable {
+        val top = if (utility) mix(theme.key, theme.accent, 0.13f) else mix(theme.key, Color.WHITE, 0.11f)
+        val base = GradientDrawable(
+            GradientDrawable.Orientation.TOP_BOTTOM,
+            intArrayOf(top, theme.key, mix(theme.key, Color.BLACK, 0.12f)),
+        ).apply {
+            cornerRadius = dp(13).toFloat()
+            setStroke(dp(1), theme.accent and 0x22FFFFFF)
+        }
+        return RippleDrawable(
+            ColorStateList.valueOf(theme.accent and 0x66FFFFFF),
+            base,
+            null,
+        )
+    }
+
+    private fun toolBackground(
+        theme: KeyboardPrefs.Theme,
+        selected: Boolean,
+        strong: Boolean,
+    ): RippleDrawable {
+        val baseColor = when {
+            selected -> mix(theme.key, theme.accent, 0.36f)
+            strong -> mix(theme.key, theme.accent, 0.16f)
+            else -> mix(theme.background, Color.WHITE, 0.10f)
+        }
+        val base = GradientDrawable(
+            GradientDrawable.Orientation.TOP_BOTTOM,
+            intArrayOf(mix(baseColor, Color.WHITE, 0.09f), baseColor),
+        ).apply {
+            cornerRadius = dp(15).toFloat()
+            setStroke(dp(1), if (selected) theme.accent and 0xAAFFFFFF else theme.accent and 0x33FFFFFF)
+        }
+        return RippleDrawable(
+            ColorStateList.valueOf(theme.accent and 0x77FFFFFF),
+            base,
+            null,
+        )
+    }
+
+    private fun mix(first: Int, second: Int, amount: Float): Int {
+        val ratio = amount.coerceIn(0f, 1f)
+        fun channel(shift: Int): Int {
+            val a = first shr shift and 0xFF
+            val b = second shr shift and 0xFF
+            return (a + (b - a) * ratio).toInt().coerceIn(0, 255)
+        }
+        return Color.argb(
+            channel(24),
+            channel(16),
+            channel(8),
+            channel(0),
+        )
+    }
+
+    private fun TextView.animatePress() {
+        animate().cancel()
+        scaleX = 0.96f
+        scaleY = 0.94f
+        animate()
+            .scaleX(1f)
+            .scaleY(1f)
+            .setDuration(260)
+            .setInterpolator(OvershootInterpolator(2.8f))
+            .start()
     }
 
     private fun clickFeedback() {

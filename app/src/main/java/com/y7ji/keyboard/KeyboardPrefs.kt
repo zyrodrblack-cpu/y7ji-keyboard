@@ -9,6 +9,7 @@ object KeyboardPrefs {
     private const val KEY_FAVORITES = "favorites"
 
     private val themes = listOf(
+        Theme("نيون ليلي", 0xFF14182A.toInt(), 0xFF56E6FF.toInt(), 0xFF242B43.toInt(), 0xFFF4F6FF.toInt()),
         Theme("لافندر", 0xFFEDE7F6.toInt(), 0xFF6750A4.toInt(), 0xFFFFFFFF.toInt(), 0xFF202124.toInt()),
         Theme("نعناعي", 0xFFE2F2EA.toInt(), 0xFF26745B.toInt(), 0xFFFFFFFF.toInt(), 0xFF202124.toInt()),
         Theme("ليلي", 0xFF252331.toInt(), 0xFFB7A5FF.toInt(), 0xFF373444.toInt(), 0xFFF8F7FF.toInt()),
