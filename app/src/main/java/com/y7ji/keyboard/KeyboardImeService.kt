@@ -540,7 +540,7 @@ class KeyboardImeService : InputMethodService() {
                 this,
                 LinearLayout.LayoutParams(
                     LinearLayout.LayoutParams.MATCH_PARENT,
-                    dp(KeyboardPrefs.keyHeightDp(this) + 5),
+                    dp(KeyboardPrefs.keyHeightDp(this@KeyboardImeService) + 5),
                 ),
             )
         }
