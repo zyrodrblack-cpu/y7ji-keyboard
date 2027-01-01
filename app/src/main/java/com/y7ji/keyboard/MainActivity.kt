@@ -43,7 +43,7 @@ class MainActivity : Activity() {
         }
 
         page.addView(TextView(this).apply {
-            text = "Y7JI KEYBOARD ⌨️"
+            text = "Y7JI KEYBOARD"
             textSize = 26f
             setTextColor(theme.accent)
             gravity = Gravity.CENTER
@@ -66,7 +66,7 @@ class MainActivity : Activity() {
         }, matchWidth())
 
         page.addView(sectionTitle("المظهر"), matchWidth())
-        page.addView(actionButton("✦  تغيير اللون: ${theme.label}", theme) {
+        page.addView(actionButton("تغيير اللون: ${theme.label}", theme) {
             KeyboardPrefs.cycleTheme(this)
             render()
         }, matchWidth())
@@ -80,6 +80,34 @@ class MainActivity : Activity() {
             }
         }
         page.addView(vibration, matchWidth())
+
+        page.addView(sectionTitle("مقاس لوحة المفاتيح"), matchWidth())
+        val heightChoices = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER
+        }
+        listOf(36 to "صغير", 42 to "متوسط", 48 to "كبير").forEach { (height, label) ->
+            heightChoices.addView(
+                actionButton(label, theme) {
+                    KeyboardPrefs.setKeyHeightDp(this, height)
+                    render()
+                },
+                LinearLayout.LayoutParams(0, dp(52), 1f).apply {
+                    setMargins(dp(4), 0, dp(4), 0)
+                },
+            )
+        }
+        page.addView(heightChoices, matchWidth())
+
+        val oneHanded = Switch(this).apply {
+            text = "وضع الاستخدام بيد واحدة"
+            setTextColor(theme.text)
+            isChecked = KeyboardPrefs.oneHandedEnabled(this@MainActivity)
+            setOnCheckedChangeListener { _, checked ->
+                KeyboardPrefs.setOneHandedEnabled(this@MainActivity, checked)
+            }
+        }
+        page.addView(oneHanded, matchWidth())
 
         page.addView(sectionTitle("عباراتك المفضلة"), matchWidth())
         val phraseInput = EditText(this).apply {
@@ -119,14 +147,14 @@ class MainActivity : Activity() {
 
         page.addView(sectionTitle("اللغات"), matchWidth())
         page.addView(TextView(this).apply {
-            text = "العربية، الإنجليزية، التركية، الفرنسية، الفارسية، والإسبانية. يمكن التبديل بينها من زر 🌐 في لوحة المفاتيح."
+            text = "العربية، الإنجليزية، التركية، الفرنسية، الفارسية، والإسبانية. يمكن التبديل بينها من شريط الأدوات في لوحة المفاتيح."
             textSize = 15f
             setTextColor(theme.text)
         }, matchWidth())
 
         page.addView(sectionTitle("الخصوصية"), matchWidth())
         page.addView(TextView(this).apply {
-            text = "لا تطلب اللوحة إذن الإنترنت، ولا تحفظ النصوص التي تكتبها. تحفظ العبارات التي تضيفها بنفسك وإعدادات المظهر محليًا على الجهاز. قد تعرض بعض التطبيقات تحذيرًا عامًا عند تفعيل أي لوحة مفاتيح خارجية."
+            text = "لا تطلب اللوحة إذن الإنترنت، ولا تحفظ النصوص التي تكتبها. تحفظ العبارات التي تضيفها بنفسك وإعداداتك والإيموجيات المفضلة والمستخدمة مؤخرًا محليًا. لا تُحفظ الإيموجيات في حقول كلمات المرور. قد تعرض بعض التطبيقات تحذيرًا عامًا عند تفعيل أي لوحة مفاتيح خارجية."
             textSize = 15f
             setTextColor(theme.text)
         }, matchWidth())

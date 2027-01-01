@@ -9,9 +9,18 @@ object TextStyles {
         Style("مزدوج", ::doubleStruck),
         Style("ثابت", ::monospace),
         Style("كامل", ::fullWidth),
+        Style("دائري", ::circled),
+        Style("تسطير", ::underline),
+        Style("شطب", ::strikethrough),
         Style("❀ ❀") { "❀ $it ❀" },
+        Style("♡ ♡") { "♡ $it ♡" },
+        Style("• •") { "• $it •" },
         Style("『 』") { "『$it』" },
         Style("꧁ ꧂") { "꧁ $it ꧂" },
+        Style("༺ ༻") { "༺ $it ༻" },
+        Style("𓆩 𓆪") { "𓆩 $it 𓆪" },
+        Style("【 】") { "【$it】" },
+        Style("〘 〙") { "〘$it〙" },
     )
 
     private fun mapLatin(
@@ -58,6 +67,36 @@ object TextStyles {
     )
 
     fun monospace(text: String): String = mapLatin(text, 0x1D670, 0x1D68A, 0x1D7F6)
+
+    fun circled(text: String): String = buildString {
+        var offset = 0
+        while (offset < text.length) {
+            val code = Character.codePointAt(text, offset)
+            val mapped = when (code) {
+                in 65..90 -> 0x24B6 + code - 65
+                in 97..122 -> 0x24D0 + code - 97
+                in 49..57 -> 0x2460 + code - 49
+                48 -> 0x24EA
+                else -> code
+            }
+            appendCodePoint(mapped)
+            offset += Character.charCount(code)
+        }
+    }
+
+    fun underline(text: String): String = addCombiningMark(text, '\u0332')
+
+    fun strikethrough(text: String): String = addCombiningMark(text, '\u0336')
+
+    private fun addCombiningMark(text: String, mark: Char): String = buildString {
+        var offset = 0
+        while (offset < text.length) {
+            val code = Character.codePointAt(text, offset)
+            appendCodePoint(code)
+            if (!Character.isWhitespace(code)) append(mark)
+            offset += Character.charCount(code)
+        }
+    }
 
     fun fullWidth(text: String): String = buildString {
         var offset = 0
